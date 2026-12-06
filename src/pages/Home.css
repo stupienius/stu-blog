@@ -1,9 +1,58 @@
-.home { position: relative; }
+.home {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: #f3efe6;
+}
 
 .home__nav {
   position: absolute;
-  top: 1.75rem;
-  left: 50%;
-  transform: translateX(-50%);
+  top: clamp(20px, 4vh, 40px);
+  right: clamp(16px, 5vw, 56px);
   z-index: 2;
 }
+
+.home__title {
+  position: absolute;
+  left: clamp(16px, 5vw, 56px);
+  top: clamp(20px, 4vh, 40px);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.home__title h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: clamp(1.8rem, 4.2vw, 3.4rem);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: #17161a;
+}
+
+.home__rule {
+  display: block;
+  width: 3.2em;
+  height: 2px;
+  margin-top: 0.9rem;
+  background: #c4973f;
+  font-size: clamp(1.8rem, 4.2vw, 3.4rem);
+}
+
+.home__credit {
+  position: absolute;
+  right: clamp(16px, 3vw, 32px);
+  bottom: 12px;
+  left: clamp(16px, 3vw, 32px);
+  margin: 0;
+  z-index: 2;
+  text-align: right;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: #8a857b;
+}
+
+.home__credit a { color: inherit; }
+.home__credit a:hover { color: #17161a; }

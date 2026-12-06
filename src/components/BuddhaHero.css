@@ -1,0 +1,14 @@
+.buddha-hero {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #f3efe6;
+}
+
+.buddha-hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
