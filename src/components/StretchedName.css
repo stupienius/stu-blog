@@ -9,7 +9,7 @@
   transition: opacity 1.6s ease-out 2.4s;
 }
 
-.stretched-name.is-visible { opacity: 0.6; }
+.stretched-name.is-visible { opacity: 0.1; }
 
 .stretched-name__word {
   position: absolute;
