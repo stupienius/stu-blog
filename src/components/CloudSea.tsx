@@ -249,7 +249,7 @@ function coverClouds(): Cloud[] {
         z: r * 10 + tone * 2 + c,
         dir: rand() < 0.8 ? rowDir : (-rowDir as -1 | 1),
         side: cx < 50 ? -1 : 1,
-        speed: 1.6 + rand() * 1.8,
+        speed: 3.2 + rand() * 3,
         phase: 0,
         // clouds near the middle go first, so the opening starts at the centre
         exit: Math.min(0.55, Math.abs(cx - 50) / 120) + rand() * 0.25,
@@ -294,7 +294,7 @@ function backClouds(): Cloud[] {
       z: tone * 10 + i,
       dir,
       side: phase < 0.5 ? -1 : 1,
-      speed: 24 + rand() * 16,
+      speed: 90 + rand() * 50,
       phase,
       exit: 0.3 + rand() * 0.6,
       dur: 1.8 + rand() * 0.6,
