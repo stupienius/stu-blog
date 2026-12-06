@@ -102,6 +102,9 @@ export class BuddhaInk {
   private targetPitch = 0
   private reveal = 0
   private loaded = false
+  private model: THREE.Object3D | null = null
+  private raycaster = new THREE.Raycaster()
+  private lastHover = 0
   private raf = 0
   private last = 0
   private destroyed = false
@@ -187,6 +190,8 @@ export class BuddhaInk {
     window.addEventListener('pointermove', this.onPointer, { passive: true })
     document.documentElement.addEventListener('pointerleave', this.onLeave)
     window.addEventListener('blur', this.onLeave)
+    canvas.addEventListener('click', this.onClick)
+    canvas.addEventListener('pointermove', this.onHover, { passive: true })
 
     this.load().catch((err) => console.warn('[BuddhaInk] could not load the model:', err))
   }
@@ -212,6 +217,7 @@ export class BuddhaInk {
     })
     gltf.scene.position.y = -mid
     this.pivot.add(gltf.scene)
+    this.model = gltf.scene
     this.haloCentre.y -= mid
     this.mid = mid
     this.loaded = true
@@ -268,6 +274,36 @@ export class BuddhaInk {
     this.targetYaw = 0
     this.targetPitch = 0
     this.kick()
+  }
+
+  /** Is the statue (not the paper around it) under this point? */
+  private hitsStatue(clientX: number, clientY: number): boolean {
+    if (!this.model) return false
+    const r = this.canvas.getBoundingClientRect()
+    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1)
+    this.raycaster.setFromCamera(ndc, this.camera)
+    return this.raycaster.intersectObject(this.model, true).length > 0
+  }
+
+  /** Clicking the statue plays the ink-soaking intro again. */
+  private onClick = (e: MouseEvent) => {
+    if (!this.loaded || this.opts.reducedMotion) return
+    if (!this.hitsStatue(e.clientX, e.clientY)) return
+    this.replayReveal()
+  }
+
+  replayReveal() {
+    this.reveal = 0
+    this.kick()
+  }
+
+  // show a pointer over the statue so it reads as clickable (checked at most ~10 times a second)
+  private onHover = (e: PointerEvent) => {
+    if (!this.loaded || this.opts.reducedMotion || e.pointerType === 'touch') return
+    const now = performance.now()
+    if (now - this.lastHover < 100) return
+    this.lastHover = now
+    this.canvas.style.cursor = this.hitsStatue(e.clientX, e.clientY) ? 'pointer' : ''
   }
 
   private resize() {
@@ -370,6 +406,8 @@ export class BuddhaInk {
     window.removeEventListener('pointermove', this.onPointer)
     document.documentElement.removeEventListener('pointerleave', this.onLeave)
     window.removeEventListener('blur', this.onLeave)
+    this.canvas.removeEventListener('click', this.onClick)
+    this.canvas.removeEventListener('pointermove', this.onHover)
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (mesh.isMesh) mesh.geometry.dispose()
