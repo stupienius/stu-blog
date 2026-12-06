@@ -71,6 +71,8 @@ export interface BuddhaInkOptions {
   modelUrl: string
   dracoPath: string
   reducedMotion?: boolean
+  /** keep the statue hidden after loading until startReveal() is called (e.g. while clouds cover it) */
+  holdReveal?: boolean
   onReady?: () => void
 }
 
@@ -101,6 +103,7 @@ export class BuddhaInk {
   private targetYaw = 0
   private targetPitch = 0
   private reveal = 0
+  private revealHeld = false
   private loaded = false
   private model: THREE.Object3D | null = null
   private raycaster = new THREE.Raycaster()
@@ -116,10 +119,12 @@ export class BuddhaInk {
   constructor(canvas: HTMLCanvasElement, opts: BuddhaInkOptions) {
     this.canvas = canvas
     this.opts = opts
+    this.revealHeld = !!opts.holdReveal && !opts.reducedMotion
     // ?frame=head / ?frame=face zoom in, for checking the fine lines at full resolution
     const f = new URLSearchParams(location.search).get('frame')
     this.frameMode = f === 'head' || f === 'face' ? f : 'full'
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true })
+    // outside the statue the canvas is see-through, so layers (clouds) can sit between it and the page
     this.renderer.setClearColor(0x000000, 0)
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
 
@@ -293,8 +298,15 @@ export class BuddhaInk {
   }
 
   replayReveal() {
+    this.revealHeld = false
     this.reveal = 0
     this.kick()
+  }
+
+  /** Lets a held intro (holdReveal) start; does nothing once it has played. */
+  startReveal() {
+    if (!this.revealHeld) return
+    this.replayReveal()
   }
 
   // show a pointer over the statue so it reads as clickable (checked at most ~10 times a second)
@@ -360,14 +372,14 @@ export class BuddhaInk {
     const k = 1 - Math.exp(-dt * FOLLOW)
     this.yaw += (this.targetYaw - this.yaw) * k
     this.pitch += (this.targetPitch - this.pitch) * k
-    if (this.loaded && this.reveal < 1) this.reveal = Math.min(1, this.reveal + dt / REVEAL_SECONDS)
+    if (this.loaded && !this.revealHeld && this.reveal < 1) this.reveal = Math.min(1, this.reveal + dt / REVEAL_SECONDS)
 
     this.draw()
 
     const moving =
       Math.abs(this.targetYaw - this.yaw) > 1e-4 ||
       Math.abs(this.targetPitch - this.pitch) > 1e-4 ||
-      (this.loaded && this.reveal < 1)
+      (this.loaded && !this.revealHeld && this.reveal < 1)
     if (moving) this.kick()
   }
 

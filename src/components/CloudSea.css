@@ -1,0 +1,88 @@
+.cloud-sea {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cloud-sea--cover { z-index: 3; }
+.cloud-sea--back { z-index: 0; }
+
+/* a sheet under the cover clouds so no gap ever shows the page; it lifts as soon as they part */
+.cloud-sea__plate {
+  position: absolute;
+  inset: 0;
+  background: #e9e5db;
+  transition: opacity 0.9s ease-out;
+}
+.cloud-sea--cover.is-parting .cloud-sea__plate { opacity: 0; }
+
+.cloud {
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  width: var(--w);
+  translate: -50% -50%;
+  will-change: transform;
+}
+
+/* parting: each cover cloud slides out to its nearer side */
+.cloud-sea--cover .cloud {
+  transition: transform var(--dur) cubic-bezier(0.55, 0, 0.3, 1) var(--exit);
+}
+.cloud-sea--cover.is-parting .cloud {
+  transform: translateX(calc(var(--side) * (75vw + var(--w))));
+}
+
+/* the clouds that stay slide in from the sides once the cover opens */
+.cloud-sea--back .cloud {
+  left: 0;
+  translate: 0 -50%;
+  opacity: 0;
+  transform: translateX(calc(var(--side) * 45vw));
+  transition:
+    transform var(--dur) cubic-bezier(0.2, 0.7, 0.3, 1) var(--exit),
+    opacity calc(var(--dur) * 0.6) ease-out var(--exit);
+}
+.cloud-sea--back:is(.is-parting, .is-done) .cloud {
+  opacity: 1;
+  transform: none;
+}
+
+/* cover: a steady slide one way (the cover is gone long before it would run out) */
+.cloud-sea--cover .cloud__drift {
+  animation: cloud-slide 40s linear forwards;
+}
+
+@keyframes cloud-slide {
+  to { transform: translateX(calc(var(--dir) * var(--speed) * 40vmax)); }
+}
+
+/* behind the statue: cross the whole screen and come round again */
+.cloud-sea--back .cloud__drift {
+  animation: cloud-cross var(--period) linear var(--phase) infinite;
+}
+.cloud-sea--back .cloud__drift.is-leftward {
+  animation-direction: reverse;
+}
+
+@keyframes cloud-cross {
+  from { transform: translateX(calc(-1 * var(--w))); }
+  to { transform: translateX(100vw); }
+}
+
+.cloud__flip { transform: scaleX(-1); }
+
+.cloud-sea__defs { position: absolute; }
+
+.cloud__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-sea .cloud__drift { animation-play-state: paused; }
+  .cloud-sea--back .cloud { transition: none; }
+}

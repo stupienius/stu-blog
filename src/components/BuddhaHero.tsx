@@ -8,17 +8,31 @@ const BuddhaTuner =
     ? lazy(() => import('../buddha/BuddhaTuner'))
     : null
 
+interface Props {
+  /** keep the statue hidden after it loads; the caller starts the intro with ink.startReveal() */
+  holdReveal?: boolean
+  /** called once: with the renderer when the model is ready, or null if it cannot run here */
+  onSettled?: (ink: BuddhaInk | null) => void
+}
+
 /**
  * Full-screen ink painting of a seated Buddha that turns slightly toward the pointer.
  * three.js and the model load lazily so the page shell appears first.
+ * Outside the statue the canvas is transparent, so layers behind it show through.
  */
-export function BuddhaHero() {
+export function BuddhaHero({ holdReveal = false, onSettled }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [ink, setInk] = useState<BuddhaInk | null>(null)
+  const settledRef = useRef(onSettled)
+  useEffect(() => { settledRef.current = onSettled })
+  const holdRef = useRef(holdReveal)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || !canvas.getContext('webgl2')) return
+    if (!canvas || !canvas.getContext('webgl2')) {
+      settledRef.current?.(null)
+      return
+    }
     let disposed = false
     let instance: BuddhaInk | null = null
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -29,10 +43,17 @@ export function BuddhaHero() {
           modelUrl: '/models/buddha.glb',
           dracoPath: '/draco/',
           reducedMotion,
-          onReady: () => setInk(instance),
+          holdReveal: holdRef.current,
+          onReady: () => {
+            setInk(instance)
+            settledRef.current?.(instance)
+          },
         })
       })
-      .catch((err) => console.warn('[BuddhaHero] could not start:', err))
+      .catch((err) => {
+        console.warn('[BuddhaHero] could not start:', err)
+        if (!disposed) settledRef.current?.(null)
+      })
     return () => {
       disposed = true
       instance?.destroy()

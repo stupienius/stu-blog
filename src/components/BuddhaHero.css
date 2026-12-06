@@ -1,8 +1,8 @@
 .buddha-hero {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
-  background: #f3efe6;
 }
 
 .buddha-hero__canvas {

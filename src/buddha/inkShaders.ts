@@ -130,6 +130,9 @@ void main() {
   float rf = length(vec2(hd.x, hd.y < 0.0 ? hd.y * 0.72 : hd.y));
   float faceW = 1.0 - smoothstep(uHaloR * 0.9, uHaloR * 1.35, rf);
   col = mix(col, uGold, clamp(halo, 0.0, 1.0));
+  // the same painting with the paper left out (premultiplied): what other page layers show through
+  float hA = clamp(halo, 0.0, 1.0);
+  vec4 lay = vec4(uGold * hA, hA);
 
   // ---------- ink ----------
   float lowN = fbm(sp * 3.5);
@@ -286,6 +289,12 @@ void main() {
   density *= 1.0 - reveal;
 
   col = mix(col, uInk, clamp(density, 0.0, 1.0));
+  // the statue keeps its own paper, which soaks in with the ink so it never shows as a blank cut-out
+  float body = mC * (1.0 - reveal);
+  vec3 paperCol = uPaper * (0.955 + 0.035 * cloud + 0.02 * fib) - 0.012 * grain;
+  lay = vec4(paperCol * body, body) * (1.0 - lay.a) + lay;   // halo over the statue's paper
+  float dA = clamp(density, 0.0, 1.0);
+  lay = vec4(uInk * dA, dA) + lay * (1.0 - dA);
 
   // ---------- gold leaf flecks ----------
   vec2 cell = floor(sp * 46.0);
@@ -293,7 +302,9 @@ void main() {
   vec2 f = fract(sp * 46.0) - (0.25 + 0.5 * vec2(hash(cell + 3.1), hash(cell + 7.7)));
   float nearHalo = 1.0 - smoothstep(uHaloR * 0.8, uHaloR * 2.6, r);
   float fleck = step(0.985 - 0.03 * nearHalo, h) * smoothstep(0.09, 0.02, length(f * vec2(1.0, 1.6)) + noise(sp * 300.0) * 0.05);
-  col = mix(col, uGold * (0.85 + 0.3 * hash(cell + 1.3)), fleck * 0.85 * uReveal * (1.0 - density * 0.8));
+  float fA = clamp(fleck * 0.85 * uReveal * (1.0 - density * 0.8), 0.0, 1.0);
+  col = mix(col, uGold * (0.85 + 0.3 * hash(cell + 1.3)), fA);
+  lay = vec4(uGold * (0.85 + 0.3 * hash(cell + 1.3)) * fA, fA) + lay * (1.0 - fA);
 
   if (uDebug == 1) col = geoC.xyz * toneC.a + vec3(geoC.w) * 0.0;
   if (uDebug == 2) col = toneC.rgb;
@@ -314,6 +325,7 @@ void main() {
     col = mix(col, vec3(0.55, 0.2, 0.9), ringS * 0.9);                   // purple: nostril shadow reach
   }
   if (uDebug == 6) col = vec3(under, 1.0 - smoothstep(0.15, 0.88, nB.z), max(noseSide, nearNose * 0.35)) * mC;
-  fragColor = vec4(col, 1.0);
+  // debug views stay opaque; the normal view leaves the empty paper transparent
+  fragColor = (uDebug != 0 || uOverlay == 1) ? vec4(col, 1.0) : lay;
 }
 `
