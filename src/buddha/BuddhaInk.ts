@@ -23,6 +23,44 @@ const FILL = 0.8            // statue height as a fraction of the viewport heigh
 // head centre and halo radius in model space (glTF, Y up, front = +Z)
 const HALO_CENTRE = new THREE.Vector3(0, 1.04, -0.18)
 const HALO_RADIUS = 0.2
+/**
+ * Where the face features sit on the model (glTF space: metres, Y up, front = +Z, y measured
+ * from the bottom of the throne) and how the lips are drawn. These can be adjusted live with
+ * the dev tuning panel (?tune); bake the values it reports back into DEFAULT_FACE_TUNING.
+ */
+export interface FaceTuning {
+  noseX: number
+  noseY: number
+  noseZ: number
+  noseRadius: number      // reach of the "keep the sides of the nose clean" rule; must cover the alae
+  nostrilRadius: number   // reach of the extra shadow in the nostrils and philtrum
+  nostrilShade: number    // strength of that shadow
+  mouthX: number
+  mouthY: number          // the lip seam
+  mouthZ: number
+  mouthHalfWidth: number
+  lipTop: number          // upper lip height, as a fraction of the mouth half-width
+  lipBottom: number       // lower lip height, same units
+  lipShade: number        // strength of the grey wash on the lips
+}
+
+export const DEFAULT_FACE_TUNING: FaceTuning = {
+  noseX: -0.014,
+  noseY: 0.927,
+  noseZ: 0.009,
+  noseRadius: 0.035,
+  nostrilRadius: 0.014,
+  nostrilShade: 1,
+  mouthX: -0.015,
+  mouthY: 0.8965,
+  mouthZ: -0.005,
+  mouthHalfWidth: 0.0225,
+  lipTop: 0.15,
+  lipBottom: 0.29,
+  lipShade: 0.55,
+}
+
+export type CameraFrame = 'full' | 'head' | 'face'
 
 function srgb(hex: string) {
   const n = parseInt(hex.slice(1), 16)
@@ -51,6 +89,10 @@ export class BuddhaInk {
   private compositeMat: THREE.RawShaderMaterial
   private geoMat: THREE.RawShaderMaterial
   private haloCentre = HALO_CENTRE.clone()
+  private face: FaceTuning = { ...DEFAULT_FACE_TUNING }
+  private mid = 0             // the model is shifted down by this so it turns about its middle
+  private frameMode: CameraFrame
+  private followPointer = true
   private modelHeight = 1.2
   private camDist = 4
 
@@ -71,6 +113,9 @@ export class BuddhaInk {
   constructor(canvas: HTMLCanvasElement, opts: BuddhaInkOptions) {
     this.canvas = canvas
     this.opts = opts
+    // ?frame=head / ?frame=face zoom in, for checking the fine lines at full resolution
+    const f = new URLSearchParams(location.search).get('frame')
+    this.frameMode = f === 'head' || f === 'face' ? f : 'full'
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false })
     this.renderer.setClearColor(0x000000, 0)
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
@@ -109,12 +154,22 @@ export class BuddhaInk {
         uReveal: { value: 0 },
         uHalo: { value: new THREE.Vector2(0.5, 0.75) },
         uHaloR: { value: 0.15 },
+        uNose: { value: new THREE.Vector2(0.5, 0.7) },
+        uNoseR: { value: 0.03 },
+        uNostrilR: { value: 0.01 },
+        uNostrilShade: { value: DEFAULT_FACE_TUNING.nostrilShade },
+        uMouth: { value: new THREE.Vector2(0.5, 0.68) },
+        uMouthR: { value: 0.015 },
+        uLipTop: { value: DEFAULT_FACE_TUNING.lipTop },
+        uLipBottom: { value: DEFAULT_FACE_TUNING.lipBottom },
+        uLipShade: { value: DEFAULT_FACE_TUNING.lipShade },
+        uOverlay: { value: 0 },   // 1 = paint the lip and nose areas blue, for placing them
         // the composite writes straight to the canvas, so these stay plain sRGB values
         uPaper: { value: srgb('#f3efe6') },
         uInk: { value: srgb('#17161a') },
         uGold: { value: srgb('#c4973f') },
         // ?ink=geo / ?ink=tone show the intermediate buffers, for tuning
-        uDebug: { value: ({ geo: 1, tone: 2, shade: 3, ao: 4, cavity: 5 } as Record<string, number>)[new URLSearchParams(location.search).get('ink') ?? ''] ?? 0 },
+        uDebug: { value: ({ geo: 1, tone: 2, shade: 3, ao: 4, cavity: 5, face: 6, nose: 7 } as Record<string, number>)[new URLSearchParams(location.search).get('ink') ?? ''] ?? 0 },
       },
     })
     const tri = new THREE.BufferGeometry()
@@ -158,6 +213,7 @@ export class BuddhaInk {
     gltf.scene.position.y = -mid
     this.pivot.add(gltf.scene)
     this.haloCentre.y -= mid
+    this.mid = mid
     this.loaded = true
     this.resize()
     if (this.opts.reducedMotion) this.reveal = 1
@@ -165,8 +221,41 @@ export class BuddhaInk {
     this.kick()
   }
 
+  // ---- live tuning (used by the dev panel) ----
+
+  getFaceTuning(): FaceTuning {
+    return { ...this.face }
+  }
+
+  setFaceTuning(patch: Partial<FaceTuning>) {
+    Object.assign(this.face, patch)
+    const u = this.compositeMat.uniforms
+    u.uLipTop.value = this.face.lipTop
+    u.uLipBottom.value = this.face.lipBottom
+    u.uLipShade.value = this.face.lipShade
+    u.uNostrilShade.value = this.face.nostrilShade
+    if (this.frameMode === 'face') this.resize()
+    this.kick()
+  }
+
+  setOverlay(on: boolean) {
+    this.compositeMat.uniforms.uOverlay.value = on ? 1 : 0
+    this.kick()
+  }
+
+  setFrame(frame: CameraFrame) {
+    this.frameMode = frame
+    this.resize()
+  }
+
+  /** Stop following the pointer (and face forward), so the panel can be used without turning the statue. */
+  setFollowPointer(on: boolean) {
+    this.followPointer = on
+    if (!on) this.onLeave()
+  }
+
   private onPointer = (e: PointerEvent) => {
-    if (this.opts.reducedMotion || e.pointerType === 'touch') return
+    if (this.opts.reducedMotion || !this.followPointer || e.pointerType === 'touch') return
     const nx = (e.clientX / window.innerWidth) * 2 - 1
     const ny = (e.clientY / window.innerHeight) * 2 - 1
     this.targetYaw = THREE.MathUtils.clamp(nx, -1, 1) * MAX_YAW
@@ -196,17 +285,23 @@ export class BuddhaInk {
     let halfH = this.modelHeight / FILL / 2
     const halfWNeeded = (this.modelHeight * 0.95) / 2 / 0.92
     if (halfH * aspect < halfWNeeded) halfH = halfWNeeded / aspect
-    // ?frame=head frames just the head, for checking the fine lines at full resolution
     let camY = 0
-    if (new URLSearchParams(location.search).get('frame') === 'head') {
+    let camX = 0
+    if (this.frameMode !== 'full') camX = halfH * aspect * 0.3   // close-ups sit left of the tuning panel
+    if (this.frameMode === 'head') {
       halfH = 0.42   // about the scale of a 1080p screen inside a ~730px-tall window
+      camX = halfH * aspect * 0.3
       camY = this.haloCentre.y - 0.1
+    } else if (this.frameMode === 'face') {
+      halfH = 0.09   // nose to chin, close up
+      camX = halfH * aspect * 0.3
+      camY = (this.face.noseY + this.face.mouthY) / 2 - this.mid - 0.02
     }
     this.camera.left = -halfH * aspect
     this.camera.right = halfH * aspect
     this.camera.top = halfH
     this.camera.bottom = -halfH
-    this.camera.position.set(0, camY, this.camDist)
+    this.camera.position.set(camX, camY, this.camDist)
     this.camera.near = this.camDist - 1.5
     this.camera.far = this.camDist + 1.5
     this.camera.updateProjectionMatrix()
@@ -249,6 +344,15 @@ export class BuddhaInk {
     const c = this.haloCentre.clone().applyMatrix4(this.pivot.matrixWorld).project(this.camera)
     this.compositeMat.uniforms.uHalo.value.set(c.x * 0.5 + 0.5, c.y * 0.5 + 0.5)
     this.compositeMat.uniforms.uHaloR.value = HALO_RADIUS / (this.camera.top - this.camera.bottom)
+    const f = this.face
+    const viewH = this.camera.top - this.camera.bottom
+    const nose = new THREE.Vector3(f.noseX, f.noseY - this.mid, f.noseZ).applyMatrix4(this.pivot.matrixWorld).project(this.camera)
+    this.compositeMat.uniforms.uNose.value.set(nose.x * 0.5 + 0.5, nose.y * 0.5 + 0.5)
+    this.compositeMat.uniforms.uNoseR.value = f.noseRadius / viewH
+    this.compositeMat.uniforms.uNostrilR.value = f.nostrilRadius / viewH
+    const mouth = new THREE.Vector3(f.mouthX, f.mouthY - this.mid, f.mouthZ).applyMatrix4(this.pivot.matrixWorld).project(this.camera)
+    this.compositeMat.uniforms.uMouth.value.set(mouth.x * 0.5 + 0.5, mouth.y * 0.5 + 0.5)
+    this.compositeMat.uniforms.uMouthR.value = f.mouthHalfWidth / viewH
     const ease = (t: number) => 1 - Math.pow(1 - t, 3)
     this.compositeMat.uniforms.uReveal.value = ease(this.reveal)
 

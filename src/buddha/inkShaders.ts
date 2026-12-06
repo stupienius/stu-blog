@@ -70,6 +70,16 @@ uniform float uPx;        // device pixel ratio, scales brush widths
 uniform float uReveal;    // 0..1 intro: ink soaking into the paper
 uniform vec2 uHalo;       // halo centre (0..1 uv)
 uniform float uHaloR;     // halo radius as a fraction of the viewport height
+uniform vec2 uNose;       // nose tip (0..1 uv)
+uniform float uNoseR;     // reach of "keep the sides of the nose clean", fraction of the viewport height
+uniform float uNostrilR;  // reach of the extra nostril / philtrum shadow, same units
+uniform float uNostrilShade; // strength of that shadow
+uniform vec2 uMouth;      // centre of the lips (0..1 uv)
+uniform float uMouthR;    // half-width of the mouth, fraction of the viewport height
+uniform float uLipTop;    // upper lip height, in mouth half-widths
+uniform float uLipBottom; // lower lip height, in mouth half-widths
+uniform float uLipShade;  // strength of the grey wash on the lips
+uniform int uOverlay;     // 1 = show the lip and nose areas in blue (dev tuning)
 uniform vec3 uPaper;
 uniform vec3 uInk;
 uniform vec3 uGold;
@@ -129,6 +139,30 @@ void main() {
   vec2 bleed = (vec2(fbm(sp * 9.0), fbm(sp * 9.0 + 5.2)) - 0.5) * 5.0 * uPx;
   vec4 geoC = texture(tGeo, uv);
   vec4 toneC = texture(tTone, uv);
+
+  // Face lighting, after the reference drawing: light from above and in front, so shade falls on
+  // surfaces that face down (nostrils, philtrum, under the lip and chin), not on the sides of the nose.
+  vec3 nV = geoC.xyz * 2.0 - 1.0;
+  vec3 nB = nV;   // large-scale facing: averages small features such as the nose away
+  if (faceW > 0.0) {
+    float rad = 0.22 * uHaloR * uRes.y;   // about the width of the nose
+    vec3 acc = nV;
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 0.5236;
+      vec2 o = vec2(cos(a), sin(a)) * rad;
+      acc += (texture(tGeo, uv + px(o)).xyz * 2.0 - 1.0) * texture(tTone, uv + px(o)).a;
+    }
+    nB = normalize(acc);
+  }
+  // The face itself is bowed, so "facing down" is judged against the face around it:
+  // the underside of the nose and lip point further down than the face plane does.
+  // Large surfaces that face steeply down (under the chin) count on their own.
+  float under = max(smoothstep(0.12, 0.45, nB.y - nV.y), smoothstep(-0.65, -0.95, nV.y));
+  // a small feature turned sideways (the flanks of the nose) that is not also facing down
+  vec2 nd2 = vec2((uv.x - uNose.x) * aspect, (uv.y - uNose.y) * 0.8);   // a little taller than wide
+  float nearNose = 1.0 - smoothstep(uNoseR * 0.7, uNoseR, length(nd2));
+  float nearNostril = 1.0 - smoothstep(uNostrilR * 0.7, uNostrilR, length(nd2));
+  float noseSide = smoothstep(0.10, 0.30, abs(nV.x - nB.x)) * (1.0 - under) * nearNose;
   float mask = texture(tTone, uv + px(bleed)).a;
 
   // soft wash: blur the tone, jittered so the edges of each wash are irregular
@@ -153,14 +187,35 @@ void main() {
   // the face is modelled with a soft, continuous wash instead of stepped washes:
   // light on the forehead, nose bridge, cheekbones and chin, shade gathering toward the sides,
   // under the brows, beside the nose, under the lip and below the chin
-  vec3 nV = texture(tGeo, uv).xyz * 2.0 - 1.0;
-  float turn = 1.0 - smoothstep(0.15, 0.88, nV.z);             // turning away toward the contour
-  float aoSoft = 1.0 - smoothstep(0.62, 0.95, toneC.g);         // eye sockets, beside the nose, under the lip
-  float faceSoft = 0.40 * pow(1.0 - smoothstep(0.52, 0.93, t), 1.15)
+  float turn = 1.0 - smoothstep(0.15, 0.88, nB.z);             // large forms turning away: cheeks, jaw, temples
+  float aoSoft = (1.0 - smoothstep(0.62, 0.95, toneC.g)) * (1.0 - 0.75 * noseSide); // eye sockets, philtrum
+  float faceSoft = 0.42 * pow(under, 1.3)                       // nostrils, philtrum, under the lip and chin
                  + 0.26 * turn * turn
-                 + 0.22 * aoSoft;
+                 + 0.14 * aoSoft
+                 + nearNostril * uNostrilShade * (0.30 * under + 0.20 * aoSoft); // the nose reads by its shadow: nostrils, philtrum
   faceSoft = mask * min(faceSoft, 0.62);
   density = mix(density, faceSoft, faceW);
+
+  // ---------- a grey wash on the lips ----------
+  // drawn in mouth units: x = 1 at the corners, y measured from the lip seam
+  float lipArea = 0.0;
+  {
+    vec2 m = vec2((uv.x - uMouth.x) * aspect, uv.y - uMouth.y) / max(uMouthR, 1e-5);
+    float ax = abs(m.x);
+    float y = m.y;                                            // y = 0 on the lip seam
+    float span = sqrt(max(1.0 - ax * ax, 0.0));
+    float bow = (0.07 * exp(-pow((ax - 0.30) / 0.16, 2.0)) - 0.06 * exp(-pow(ax / 0.12, 2.0))) * (uLipTop / 0.3);
+    float top = (uLipTop + bow) * pow(span, 1.1);             // upper lip: thin, with a cupid's bow
+    float bot = -uLipBottom * pow(span, 0.9);                 // lower lip: fuller, tapering into the corners
+    float soft = 0.10 + 0.08 * (fbm(sp * 120.0) - 0.5);       // ragged, bled edge
+    float lip = smoothstep(-soft, soft, top - y) * smoothstep(-soft, soft, y - bot)
+              * (1.0 - smoothstep(0.88, 1.05, ax));
+    // upper lip faces down so it is a touch darker; the lower lip keeps a soft light in the middle
+    float lowerShade = 0.17 - 0.06 * exp(-pow(m.x / 0.4, 2.0) - pow((y + uLipBottom * 0.5) / 0.15, 2.0));
+    float shade = mix(lowerShade, 0.24, smoothstep(-0.10, 0.10, y)) * (uLipShade / 0.24);
+    density += lip * shade * mask * faceW * (1.0 - density);
+    lipArea = lip;
+  }
 
   // ---------- brush outlines ----------
   float w = (0.9 + 1.4 * smoothstep(0.25, 0.8, lowN)) * uPx;              // swelling / thinning stroke
@@ -203,7 +258,7 @@ void main() {
       float both = mC * texture(tTone, uv + px(o)).a * texture(tTone, uv - px(o)).a;
       float nd = max(1.0 - dot(nC, g1.xyz * 2.0 - 1.0), 1.0 - dot(nC, g2.xyz * 2.0 - 1.0));
       float lap = abs(g1.w + g2.w - 2.0 * geoC.w);
-      fine = max(fine, both * smoothstep(0.010, 0.050, nd));
+      fine = max(fine, both * smoothstep(0.010, 0.050, nd) * (1.0 - noseSide));
       fine = max(fine, both * smoothstep(0.0006, 0.003, lap));
     }
     // valleys: eyelid seams, lip line, nostrils
@@ -216,7 +271,7 @@ void main() {
     float iso = 1.0 - smoothstep(0.0, 1.3 * fwz, abs(nz - 0.68));
     // a contour line breaks off where it would run long and straight across a flat plane
     iso *= smoothstep(0.004, 0.02, fwz);
-    fine = max(fine, 0.4 * iso * skin);
+    fine = max(fine, 0.4 * iso * skin * (1.0 - noseSide));
     // the pen skips a little, but far less than the brush
     fine *= mix(0.7, 1.0, smoothstep(0.3, 0.6, fbm(sp * 90.0)));
     // laid over the shading rather than competing with it, so eyes and lips stay crisp
@@ -245,6 +300,20 @@ void main() {
   if (uDebug == 3) col = vec3(toneC.r);
   if (uDebug == 4) col = vec3(toneC.g);
   if (uDebug == 5) col = vec3(toneC.b);
+  if (uDebug == 7) col = mix(col, vec3(0.2, 0.4, 1.0), nearNose * 0.35);
+  if (uOverlay == 1) {
+    // lips: solid blue with a crisp outline; nose reach: a light-blue ring with its tip marked
+    float edgeL = lipArea * (1.0 - lipArea) * 4.0;
+    col = mix(col, vec3(0.15, 0.35, 1.0), lipArea * 0.45);
+    col = mix(col, vec3(0.05, 0.15, 0.85), edgeL * 0.9);
+    vec2 nq = vec2((uv.x - uNose.x) * aspect, uv.y - uNose.y);
+    float ringN = 1.0 - smoothstep(0.0, 1.5 / uRes.y, abs(length(nq) - uNoseR));
+    float ringS = 1.0 - smoothstep(0.0, 1.5 / uRes.y, abs(length(nq) - uNostrilR));
+    float dotN = 1.0 - smoothstep(2.0 / uRes.y, 3.5 / uRes.y, length(nq));
+    col = mix(col, vec3(0.3, 0.75, 1.0), max(ringN * 0.9, dotN));        // light blue: alae kept clean
+    col = mix(col, vec3(0.55, 0.2, 0.9), ringS * 0.9);                   // purple: nostril shadow reach
+  }
+  if (uDebug == 6) col = vec3(under, 1.0 - smoothstep(0.15, 0.88, nB.z), max(noseSide, nearNose * 0.35)) * mC;
   fragColor = vec4(col, 1.0);
 }
 `

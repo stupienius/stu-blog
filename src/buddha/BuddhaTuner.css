@@ -1,0 +1,97 @@
+.buddha-tuner {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  width: min(320px, calc(100vw - 24px));
+  overflow-y: auto;
+  padding: 12px 14px;
+  font: 12px/1.4 system-ui, -apple-system, 'Noto Sans TC', sans-serif;
+  color: #17161a;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #d8d3c8;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+.buddha-tuner__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.buddha-tuner button {
+  font: inherit;
+  padding: 3px 10px;
+  border: 1px solid #c9c3b6;
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+.buddha-tuner button:hover { border-color: #17161a; }
+.buddha-tuner button.is-on { background: #17161a; border-color: #17161a; color: #fff; }
+
+.buddha-tuner__row {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.buddha-tuner__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.buddha-tuner fieldset {
+  margin: 10px 0 0;
+  padding: 6px 8px 8px;
+  border: 1px solid #e4dfd4;
+  border-radius: 8px;
+}
+.buddha-tuner legend { padding: 0 4px; font-weight: 600; }
+
+.buddha-tuner__field {
+  display: grid;
+  grid-template-columns: 96px 1fr 64px;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+.buddha-tuner__field input[type='range'] { width: 100%; }
+.buddha-tuner__field input[type='number'] {
+  width: 100%;
+  font: inherit;
+  padding: 2px 4px;
+  border: 1px solid #d8d3c8;
+  border-radius: 4px;
+}
+
+.buddha-tuner__code {
+  margin: 8px 0 0;
+  padding: 8px;
+  font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  background: #f5f2ec;
+  border-radius: 6px;
+  white-space: pre;
+  overflow-x: auto;
+  user-select: all;
+}
+
+.buddha-tuner__reopen {
+  position: fixed;
+  right: 12px;
+  bottom: 40px;
+  z-index: 50;
+  font: 12px system-ui, sans-serif;
+  padding: 6px 14px;
+  border: 1px solid #17161a;
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+}
