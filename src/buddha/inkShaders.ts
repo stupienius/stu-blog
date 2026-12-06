@@ -68,7 +68,8 @@ uniform sampler2D tTone;
 uniform vec2 uRes;        // drawing-buffer pixels
 uniform float uPx;        // device pixel ratio, scales brush widths
 uniform float uReveal;    // 0..1 intro: ink soaking into the paper
-uniform vec2 uHalo;       // halo centre (0..1 uv)
+uniform vec2 uHalo;       // head centre (0..1 uv): sets the face area
+uniform vec2 uHaloDisk;   // centre of the gold disk (0..1 uv)
 uniform float uHaloR;     // halo radius as a fraction of the viewport height
 uniform vec2 uNose;       // nose tip (0..1 uv)
 uniform float uNoseR;     // reach of "keep the sides of the nose clean", fraction of the viewport height
@@ -121,18 +122,25 @@ void main() {
   vec2 hd = vec2((uv.x - uHalo.x) * aspect, uv.y - uHalo.y);
   float r = length(hd);
   float mott = fbm(sp * 7.0 + 3.0);
-  float disk = smoothstep(uHaloR, uHaloR - 0.004, r + (mott - 0.5) * 0.01);
-  float washA = disk * (0.10 + 0.16 * smoothstep(0.35, 0.8, mott)) * (1.0 - 0.45 * smoothstep(0.0, uHaloR, r));
-  float ring = smoothstep(0.0025, 0.0, abs(r - uHaloR * 1.035)) * smoothstep(0.25, 0.55, fbm(sp * 18.0));
-  float halo = (washA + ring * 0.75) * uReveal;
+  // the halo is drawn larger than uHaloR (which also sets the size of the face area), about its own centre
+  float hR = uHaloR * 1.45;
+  vec2 hdd = vec2((uv.x - uHaloDisk.x) * aspect, uv.y - uHaloDisk.y);
+  float rD = length(hdd);
+  float disk = smoothstep(hR, hR - 0.004, rD + (mott - 0.5) * 0.012);
+  float washA = disk * (0.30 + 0.22 * smoothstep(0.35, 0.8, mott)) * (1.0 - 0.35 * smoothstep(0.0, hR, rD));
+  // a soft glow spilling a little past the rim
+  float glow = (1.0 - smoothstep(hR * 0.95, hR * 1.35, rD)) * (1.0 - disk) * 0.18;
+  float ring = smoothstep(0.003, 0.0, abs(rD - hR * 1.03)) * smoothstep(0.25, 0.55, fbm(sp * 18.0));
+  float halo = (washA + glow + ring * 0.85) * uReveal;
+  vec3 haloCol = mix(uGold, vec3(1.0, 0.85, 0.45), 0.4 * disk);   // brighter, warmer gold inside the disk
   // the face is drawn with the fine pen instead of the brush
   // stretched downward so the hand-over to the brush happens on the chest, not across the neck
   float rf = length(vec2(hd.x, hd.y < 0.0 ? hd.y * 0.72 : hd.y));
   float faceW = 1.0 - smoothstep(uHaloR * 0.9, uHaloR * 1.35, rf);
-  col = mix(col, uGold, clamp(halo, 0.0, 1.0));
+  col = mix(col, haloCol, clamp(halo, 0.0, 1.0));
   // the same painting with the paper left out (premultiplied): what other page layers show through
   float hA = clamp(halo, 0.0, 1.0);
-  vec4 lay = vec4(uGold * hA, hA);
+  vec4 lay = vec4(haloCol * hA, hA);
 
   // ---------- ink ----------
   float lowN = fbm(sp * 3.5);
@@ -300,7 +308,7 @@ void main() {
   vec2 cell = floor(sp * 46.0);
   float h = hash(cell);
   vec2 f = fract(sp * 46.0) - (0.25 + 0.5 * vec2(hash(cell + 3.1), hash(cell + 7.7)));
-  float nearHalo = 1.0 - smoothstep(uHaloR * 0.8, uHaloR * 2.6, r);
+  float nearHalo = 1.0 - smoothstep(hR * 0.8, hR * 2.0, rD);
   float fleck = step(0.985 - 0.03 * nearHalo, h) * smoothstep(0.09, 0.02, length(f * vec2(1.0, 1.6)) + noise(sp * 300.0) * 0.05);
   float fA = clamp(fleck * 0.85 * uReveal * (1.0 - density * 0.8), 0.0, 1.0);
   col = mix(col, uGold * (0.85 + 0.3 * hash(cell + 1.3)), fA);

@@ -5,8 +5,8 @@
   pointer-events: none;
 }
 
-.cloud-sea--cover { z-index: 3; }
-.cloud-sea--back { z-index: 0; }
+.cloud-sea--cover { z-index: 4; }
+.cloud-sea--back { z-index: 1; }
 
 /* a sheet under the cover clouds so no gap ever shows the page; it lifts as soon as they part */
 .cloud-sea__plate {

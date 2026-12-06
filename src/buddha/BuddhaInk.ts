@@ -23,6 +23,11 @@ const FILL = 0.8            // statue height as a fraction of the viewport heigh
 // head centre and halo radius in model space (glTF, Y up, front = +Z)
 const HALO_CENTRE = new THREE.Vector3(0, 1.04, -0.18)
 const HALO_RADIUS = 0.2
+// where the gold disk is drawn: centred on the head and only just behind it, so the downward view
+// doesn't lift it off-centre and turning the statue barely slides it sideways
+const HALO_DISK = new THREE.Vector3(-0.018, 1.03, -0.05)
+// outer edge of the ears (glTF space, y from the bottom of the throne), for placing page text
+const EARS = { y: 0.95, halfWidth: 0.11 }
 /**
  * Where the face features sit on the model (glTF space: metres, Y up, front = +Z, y measured
  * from the bottom of the throne) and how the lips are drawn. These can be adjusted live with
@@ -74,6 +79,13 @@ export interface BuddhaInkOptions {
   /** keep the statue hidden after loading until startReveal() is called (e.g. while clouds cover it) */
   holdReveal?: boolean
   onReady?: () => void
+  /** where the ears sit on screen (CSS px from the canvas's left), after load and every resize */
+  onLayout?: (layout: StatueLayout) => void
+}
+
+export interface StatueLayout {
+  leftX: number      // outer edge of the ear on the viewer's left
+  rightX: number     // outer edge of the ear on the viewer's right
 }
 
 export class BuddhaInk {
@@ -160,7 +172,8 @@ export class BuddhaInk {
         uRes: { value: new THREE.Vector2(1, 1) },
         uPx: { value: 1 },
         uReveal: { value: 0 },
-        uHalo: { value: new THREE.Vector2(0.5, 0.75) },
+        uHalo: { value: new THREE.Vector2(0.5, 0.75) },      // head centre: sets the face area
+        uHaloDisk: { value: new THREE.Vector2(0.5, 0.75) },  // centre of the gold disk
         uHaloR: { value: 0.15 },
         uNose: { value: new THREE.Vector2(0.5, 0.7) },
         uNoseR: { value: 0.03 },
@@ -355,7 +368,19 @@ export class BuddhaInk {
     this.camera.updateProjectionMatrix()
     this.geoMat.uniforms.uNear.value = this.camera.near
     this.geoMat.uniforms.uFar.value = this.camera.far
+    this.emitLayout()
     this.kick()
+  }
+
+  /** Ear positions at rest (no pointer turn), so page text stays put while the statue moves. */
+  private emitLayout() {
+    if (!this.loaded || !this.opts.onLayout) return
+    const rest = new THREE.Matrix4().makeRotationX(BASE_PITCH)
+    const toScreen = (x: number) => {
+      const p = new THREE.Vector3(x, EARS.y - this.mid, this.haloCentre.z).applyMatrix4(rest).project(this.camera)
+      return (p.x * 0.5 + 0.5) * this.canvas.clientWidth
+    }
+    this.opts.onLayout({ leftX: toScreen(-EARS.halfWidth), rightX: toScreen(EARS.halfWidth) })
   }
 
   private kick() {
@@ -391,6 +416,8 @@ export class BuddhaInk {
     // halo follows the head with a little parallax, as if it hung just behind it
     const c = this.haloCentre.clone().applyMatrix4(this.pivot.matrixWorld).project(this.camera)
     this.compositeMat.uniforms.uHalo.value.set(c.x * 0.5 + 0.5, c.y * 0.5 + 0.5)
+    const d = new THREE.Vector3(HALO_DISK.x, HALO_DISK.y - this.mid, HALO_DISK.z).applyMatrix4(this.pivot.matrixWorld).project(this.camera)
+    this.compositeMat.uniforms.uHaloDisk.value.set(d.x * 0.5 + 0.5, d.y * 0.5 + 0.5)
     this.compositeMat.uniforms.uHaloR.value = HALO_RADIUS / (this.camera.top - this.camera.bottom)
     const f = this.face
     const viewH = this.camera.top - this.camera.bottom

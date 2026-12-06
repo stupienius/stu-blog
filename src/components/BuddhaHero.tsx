@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import type { BuddhaInk } from '../buddha/BuddhaInk'
+import type { BuddhaInk, StatueLayout } from '../buddha/BuddhaInk'
 import './BuddhaHero.css'
 
 // dev-only face tuning panel, opened with ?tune (dropped from production builds)
@@ -13,6 +13,8 @@ interface Props {
   holdReveal?: boolean
   /** called once: with the renderer when the model is ready, or null if it cannot run here */
   onSettled?: (ink: BuddhaInk | null) => void
+  /** where the statue's shoulders are on screen; called on load and on every resize */
+  onLayout?: (layout: StatueLayout) => void
 }
 
 /**
@@ -20,11 +22,15 @@ interface Props {
  * three.js and the model load lazily so the page shell appears first.
  * Outside the statue the canvas is transparent, so layers behind it show through.
  */
-export function BuddhaHero({ holdReveal = false, onSettled }: Props) {
+export function BuddhaHero({ holdReveal = false, onSettled, onLayout }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [ink, setInk] = useState<BuddhaInk | null>(null)
   const settledRef = useRef(onSettled)
-  useEffect(() => { settledRef.current = onSettled })
+  const layoutRef = useRef(onLayout)
+  useEffect(() => {
+    settledRef.current = onSettled
+    layoutRef.current = onLayout
+  })
   const holdRef = useRef(holdReveal)
 
   useEffect(() => {
@@ -44,6 +50,7 @@ export function BuddhaHero({ holdReveal = false, onSettled }: Props) {
           dracoPath: '/draco/',
           reducedMotion,
           holdReveal: holdRef.current,
+          onLayout: (l) => layoutRef.current?.(l),
           onReady: () => {
             setInk(instance)
             settledRef.current?.(instance)

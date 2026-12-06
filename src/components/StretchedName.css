@@ -1,0 +1,25 @@
+/* the bottom layer: under the back clouds and the statue */
+.stretched-name {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  /* waits for the statue's paper to soak in, so the letters never show through it */
+  transition: opacity 1.6s ease-out 2.4s;
+}
+
+.stretched-name.is-visible { opacity: 0.6; }
+
+.stretched-name__word {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: visible;
+  font-family: 'Tektur', var(--serif);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stretched-name { transition: none; }
+}
