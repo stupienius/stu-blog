@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { supabase, supabaseConfigured } from '../lib/supabase'
+import '../dark.css'
 import './Admin.css'
 
 export default function AdminLayout() {
@@ -19,7 +20,7 @@ function AdminShell() {
   if (!session) return <Login />
 
   return (
-    <div className="admin">
+    <div className="admin dark">
       <header className="admin__bar">
         <Link to="/admin" className="admin__brand">stupienius · 後台</Link>
         <nav className="admin__nav">
@@ -54,7 +55,7 @@ function Login() {
   }
 
   return (
-    <main className="admin-login">
+    <main className="admin-login dark">
       <form className="admin-login__card" onSubmit={submit}>
         <h1>後台登入</h1>
         {!supabaseConfigured && (

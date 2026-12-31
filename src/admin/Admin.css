@@ -1,5 +1,6 @@
 .admin { min-height: 100vh; }
 .admin__bar {
+  background: rgb(4 8 6 / 0.6);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -8,7 +9,7 @@
   padding: 1rem var(--gutter);
   border-bottom: 1px solid var(--line);
 }
-.admin__brand { font-family: var(--serif); font-weight: 900; font-size: 1.1rem; text-decoration: none; }
+.admin__brand { font-family: var(--serif); font-weight: 900; font-size: 1.1rem; text-decoration: none; color: var(--gold-soft, var(--ink)); }
 .admin__nav { display: flex; align-items: center; gap: 1.25rem; font-size: 0.9rem; }
 .admin__nav a { color: var(--muted); text-decoration: none; }
 .admin__nav a:hover, .admin__nav a.active { color: var(--ink); }
@@ -21,7 +22,7 @@
   flex-wrap: wrap;
   margin-bottom: 1.25rem;
 }
-.admin__head h1 { font-family: var(--serif); font-size: 1.8rem; margin: 0; }
+.admin__head h1 { font-family: var(--serif); font-size: 1.8rem; margin: 0; color: var(--gold-soft, var(--ink)); }
 
 .link-button {
   font: inherit;
@@ -44,7 +45,7 @@
   display: grid;
   gap: 1rem;
 }
-.admin-login__card h1 { font-family: var(--serif); font-size: 1.8rem; margin: 0 0 0.5rem; }
+.admin-login__card h1 { font-family: var(--serif); font-size: 1.8rem; margin: 0 0 0.5rem; color: var(--gold-soft, var(--ink)); }
 .admin-login__card .pill-button { justify-content: center; }
 
 /* fields */
@@ -53,13 +54,13 @@
   font: inherit;
   font-size: 1rem;
   color: var(--ink);
-  background: #fff;
+  background: var(--field-bg, #fff);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.6rem 0.75rem;
   width: 100%;
 }
-.field input:focus, .editor__source:focus, .tag-add input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+.field input:focus, .editor__source:focus, .tag-add input:focus { outline: 2px solid var(--gold, var(--ink)); outline-offset: -1px; }
 .field small { font-size: 0.78rem; overflow-wrap: anywhere; }
 
 /* posts table */
@@ -74,7 +75,7 @@
 .admin-table__actions a:hover { color: var(--ink); }
 .nowrap { white-space: nowrap; }
 .badge { font-size: 0.75rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--code-bg); color: var(--muted); white-space: nowrap; }
-.badge--live { background: #e3f1e5; color: #1e6b35; }
+.badge--live { background: rgb(143 233 204 / 0.14); color: var(--jade, #1e6b35); }
 
 @media (max-width: 720px) {
   .admin-table thead { display: none; }
@@ -92,7 +93,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
-  background: #fff;
+  background: var(--field-bg, #fff);
   min-width: 0;
   flex: 0 1 260px;
 }
@@ -119,7 +120,7 @@
 .field--wide { grid-column: 1 / -1; }
 .editor__tags { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .toggle { display: flex; align-items: center; gap: 0.55rem; font-size: 0.9rem; cursor: pointer; }
-.toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--ink); }
+.toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--gold, var(--ink)); }
 
 .editor__toolbar {
   display: flex;
@@ -139,7 +140,7 @@
   color: var(--muted);
   cursor: pointer;
 }
-.editor__tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
+.editor__tabs button[aria-selected='true'] { color: var(--gold-soft, var(--ink)); border-bottom-color: var(--gold, var(--ink)); }
 
 .editor__panes { display: grid; grid-template-columns: 1fr 1fr; min-height: 65vh; }
 .editor__source {
@@ -147,7 +148,7 @@
   font-size: 0.92rem;
   line-height: 1.7;
   color: var(--ink);
-  background: #fff;
+  background: var(--field-bg, #fff);
   border: 1px solid var(--line);
   border-top: 0;
   padding: 1rem 1.1rem;

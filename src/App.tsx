@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
+import GroveLayout from './components/GroveLayout'
 import Home from './pages/Home'
 
 // the homepage stays light: everything else (Supabase, Markdown, the admin) loads on demand
@@ -16,8 +17,10 @@ export default function App() {
     <BrowserRouter>
       <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/posts" element={<PostList />} />
+          <Route element={<GroveLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/posts" element={<PostList />} />
+          </Route>
           <Route path="/posts/:slug" element={<PostPage />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminPosts />} />

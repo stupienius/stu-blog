@@ -4,11 +4,11 @@
   height: 100svh;
   width: 100%;
   overflow: hidden;
-  /* grey paper with a fine grain: high-frequency noise, a little darker and lighter than the base */
-  background-color: #cbcac6;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.1  0 0 0 0 0.1  1.6 0 0 0 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  background-size: 240px 240px;
+  /* above the forest canvas, but let the pointer reach it outside the links */
+  z-index: 2;
+  pointer-events: none;
 }
+.home a { pointer-events: auto; }
 
 .home__nav {
   position: absolute;
@@ -27,8 +27,8 @@
   text-align: right;
   font-size: 0.68rem;
   line-height: 1.5;
-  color: #5c5952;
+  color: rgba(232, 226, 207, 0.45);
 }
 
 .home__credit a { color: inherit; }
-.home__credit a:hover { color: #17161a; }
+.home__credit a:hover { color: #f3e2b0; }

@@ -6,7 +6,9 @@ import { SiteHeader } from '../components/SiteHeader'
 import { getPostBySlug } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import '../dark.css'
 import './Posts.css'
+import './PostPage.css'
 
 export default function PostPage() {
   const { slug = '' } = useParams()
@@ -21,7 +23,7 @@ export default function PostPage() {
   }, [post])
 
   return (
-    <>
+    <div className="dark post-dark">
       <SiteHeader />
       <main className="page page--narrow">
         {state.status === 'loading' && <Loading />}
@@ -46,6 +48,7 @@ export default function PostPage() {
                   ))}
                 </div>
               )}
+              <div className="post-header__rule" aria-hidden="true" />
             </header>
             <Markdown source={post.content} />
             <footer className="post-footer">
@@ -54,6 +57,6 @@ export default function PostPage() {
           </article>
         )}
       </main>
-    </>
+    </div>
   )
 }

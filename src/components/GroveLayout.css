@@ -1,0 +1,11 @@
+.grove-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #020403;
+  color: #e8e2cf;
+}
+
+.grove-page .pill-button { color: #efe6cc; }
+.grove-page .pill-button:hover,
+.grove-page .pill-button:focus-visible { background: #efe6cc; color: #08110c; }

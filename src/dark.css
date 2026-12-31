@@ -1,0 +1,117 @@
+/*
+ * The forest palette for reading and writing pages (posts and the admin): near-black greens,
+ * cream text, gold light, a touch of jade. Applied by adding .dark to a page's root element;
+ * it re-points the shared colour variables, so everything built on them follows.
+ */
+
+@font-face {
+  font-family: 'JasonWriting';
+  src: url('/font/chinese-font.ttf') format('truetype');
+  font-display: swap;
+}
+
+.dark {
+  --paper: #040806;
+  --ink: #e8e2cf;
+  --muted: rgb(232 226 207 / 0.58);
+  --line: rgb(232 210 160 / 0.14);
+  --code-bg: rgb(16 26 19 / 0.9);
+  --field-bg: rgb(12 20 15 / 0.85);
+  --danger: #f0a58c;
+  --gold: #e8c374;
+  --gold-soft: #f3e3b6;
+  --jade: #8fe9cc;
+  /* post text is set in 清松手寫體 (public/font) */
+  --post-font: 'JasonWriting', system-ui, 'Noto Sans TC', sans-serif;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  color: var(--ink);
+  color-scheme: dark;
+  /* light falling from above, as in the clearing */
+  background:
+    radial-gradient(ellipse 70% 38% at 50% -8%, rgb(255 210 130 / 0.11), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 105%, rgb(120 230 190 / 0.05), transparent 70%),
+    linear-gradient(180deg, #060c08 0%, #030605 55%, #020403 100%);
+  background-attachment: fixed;
+}
+/* no light page showing behind it when scrolling past the ends */
+:root:has(.dark),
+:root:has(.dark) body { background: #020403; }
+
+.dark ::selection { background: rgb(232 195 116 / 0.35); color: #fff6dc; }
+.dark a { color: var(--ink); }
+
+.dark .pill-button--solid { background: var(--gold); border-color: var(--gold); color: #1d1405; }
+.dark .pill-button--solid:hover { background: #f3d58f; }
+
+.dark .tag-chip {
+  color: #eadbb2;
+  border-color: rgb(234 214 160 / 0.3);
+  background: rgb(10 16 12 / 0.5);
+}
+.dark a.tag-chip:hover, .dark button.tag-chip:hover { color: #fff1c8; border-color: var(--gold); }
+.dark .tag-chip.is-active { background: var(--gold); border-color: var(--gold); color: #1d1405; }
+
+.dark .status { color: var(--muted); }
+.dark .status--error { color: var(--danger); }
+
+/* ---------- Markdown ---------- */
+
+.dark .prose {
+  font-family: var(--post-font);
+  font-size: 1.2rem;
+  line-height: 1.9;
+  letter-spacing: 0.02em;
+  color: rgb(232 226 207 / 0.88);
+}
+.dark .prose h1,
+.dark .prose h2,
+.dark .prose h3,
+.dark .prose h4 { font-family: var(--post-font); color: var(--gold-soft); letter-spacing: 0.03em; }
+.dark .prose h2 { padding-bottom: 0.35em; border-bottom: 1px solid var(--line); }
+.dark .prose strong { color: #f6eedb; }
+.dark .prose a {
+  color: var(--gold);
+  text-decoration-color: rgb(232 195 116 / 0.45);
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+.dark .prose a:hover { color: #ffe2a0; text-decoration-color: currentColor; }
+.dark .prose blockquote {
+  border-left: 2px solid var(--gold);
+  background: linear-gradient(90deg, rgb(232 195 116 / 0.07), transparent 70%);
+  color: rgb(232 226 207 / 0.7);
+  border-radius: 0 6px 6px 0;
+}
+.dark .prose hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(232 195 116 / 0.5), transparent);
+}
+.dark .prose li::marker { color: var(--gold); }
+.dark .prose img { box-shadow: 0 18px 50px rgb(0 0 0 / 0.55), 0 0 0 1px var(--line); }
+.dark .prose code { color: #f1d9a0; background: rgb(232 195 116 / 0.1); }
+.dark .prose pre {
+  background: var(--code-bg);
+  border-color: rgb(232 210 160 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 240 200 / 0.04);
+}
+.dark .prose pre code { color: #d9d3c0; background: none; }
+.dark .prose th { background: rgb(232 195 116 / 0.08); color: var(--gold-soft); }
+
+/* code highlighting in the same palette (the light GitHub theme is loaded globally) */
+.dark .hljs { color: #d9d3c0; }
+.dark .hljs-comment, .dark .hljs-quote { color: #6f7f72; font-style: italic; }
+.dark .hljs-keyword, .dark .hljs-selector-tag, .dark .hljs-meta .hljs-keyword,
+.dark .hljs-doctag, .dark .hljs-section { color: #e8b866; }
+.dark .hljs-string, .dark .hljs-regexp, .dark .hljs-addition,
+.dark .hljs-meta .hljs-string { color: #9fdcb4; }
+.dark .hljs-number, .dark .hljs-literal, .dark .hljs-symbol,
+.dark .hljs-bullet, .dark .hljs-variable.constant_ { color: #f0a07a; }
+.dark .hljs-title, .dark .hljs-title.function_, .dark .hljs-title.class_ { color: #f3e3b6; }
+.dark .hljs-attr, .dark .hljs-attribute, .dark .hljs-property,
+.dark .hljs-selector-class, .dark .hljs-selector-id { color: #8fe9cc; }
+.dark .hljs-built_in, .dark .hljs-type, .dark .hljs-params { color: #c9c08f; }
+.dark .hljs-name, .dark .hljs-tag { color: #e8b866; }
+.dark .hljs-meta, .dark .hljs-operator, .dark .hljs-punctuation { color: #a9a48f; }
+.dark .hljs-deletion { color: #f08f7a; }

@@ -1,0 +1,30 @@
+/* A post page: the forest palette comes from .dark (src/dark.css); these are its own parts. */
+
+.post-dark .site-header__name { color: var(--gold-soft); }
+.post-dark .site-header nav a { color: var(--muted); }
+.post-dark .site-header nav a:hover,
+.post-dark .site-header nav a.active { color: var(--gold-soft); }
+
+.post-dark .post-header time {
+  color: var(--gold);
+  letter-spacing: 0.18em;
+  font-size: 0.78rem;
+}
+.post-dark .post-header h1 {
+  font-family: var(--post-font);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--gold-soft);
+  text-shadow: 0 0 28px rgb(255 196 100 / 0.22);
+}
+.post-dark .post-header__subtitle { font-family: var(--post-font); color: var(--muted); }
+.post-dark .post-header__rule {
+  height: 1px;
+  margin: 1.6rem 0 0;
+  background: linear-gradient(90deg, transparent, rgb(232 195 116 / 0.7) 20%, rgb(143 233 204 / 0.35) 60%, transparent);
+}
+.post-dark .post-card__tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+
+.post-dark .post-footer { border-top-color: var(--line); }
+.post-dark .post-footer a { color: var(--gold); }
+.post-dark .post-footer a:hover { color: #ffe2a0; }
